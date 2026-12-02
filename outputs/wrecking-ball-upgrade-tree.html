@@ -1,0 +1,528 @@
+<section id="wrecking-workshop" aria-label="WRECKING BALL 정비소 개조 시안">
+  <header class="workshop-top">
+    <div>
+      <p class="workshop-brand">WRECKING BALL</p>
+      <h2>정비소 개조</h2>
+    </div>
+    <div class="workshop-wallet" aria-live="polite"></div>
+  </header>
+  <div class="workshop-controls">
+    <div class="workshop-views" role="group" aria-label="보기 방식">
+      <button type="button" data-view="tree" aria-pressed="true">노드 트리</button>
+      <button type="button" data-view="table" aria-pressed="false">비교 표</button>
+    </div>
+    <label>예시 상황
+      <select aria-label="예시 상황">
+        <option value="return">첫 조기 귀환</option>
+        <option value="boss">첫 보스 격파 후</option>
+      </select>
+    </label>
+  </div>
+  <div class="workshop-layout">
+    <div class="workshop-tree">
+      <div class="workshop-map" aria-label="고철 개조 트리"></div>
+      <div class="workshop-module-map" aria-label="특수 모듈 트리"></div>
+    </div>
+    <div class="workshop-table" hidden></div>
+    <aside class="workshop-detail" aria-label="선택한 개조 상세">
+      <div class="workshop-readout" aria-live="polite"></div>
+      <div class="workshop-actions">
+        <button type="button" data-action="one"></button>
+        <button type="button" data-action="milestone"></button>
+        <button type="button" data-action="max"></button>
+        <button type="button" data-action="refund"></button>
+      </div>
+    </aside>
+  </div>
+</section>
+<style>
+  #wrecking-workshop {
+    color-scheme: dark;
+    --workshop-ground: #14171a;
+    --workshop-surface: #1d2227;
+    --workshop-border: #39444a;
+    --workshop-rail: #3b515a;
+    --workshop-paper: #f2eee5;
+    --workshop-muted: #adb8bf;
+    --workshop-amber: #f3bf68;
+    --workshop-green: #a4d9aa;
+    --workshop-violet: #cbb6ef;
+    box-sizing: border-box;
+    background: var(--workshop-ground);
+    color: var(--workshop-paper);
+    border: 1px solid var(--workshop-border);
+    border-top: 3px solid var(--workshop-amber);
+    border-radius: 10px;
+    padding: clamp(10px, 2.2%, 23px);
+    font: 14px/1.45 system-ui, "Malgun Gothic", sans-serif;
+    container-type: inline-size;
+  }
+  #wrecking-workshop *, #wrecking-workshop *::before, #wrecking-workshop *::after { box-sizing: border-box; }
+  #wrecking-workshop [hidden] { display: none !important; }
+  #wrecking-workshop h2, #wrecking-workshop h3, #wrecking-workshop p { margin: 0; }
+  #wrecking-workshop h2 { color: var(--workshop-paper); font-size: 24px; font-weight: 700; }
+  #wrecking-workshop h3 { color: var(--workshop-paper); font-size: 19px; font-weight: 700; }
+  #wrecking-workshop button, #wrecking-workshop select {
+    font: inherit;
+    color: var(--workshop-paper);
+    background: var(--workshop-surface);
+    border: 1px solid var(--workshop-border);
+    border-radius: 6px;
+    min-height: 38px;
+    padding: 5px 10px;
+  }
+  #wrecking-workshop button:enabled, #wrecking-workshop select { cursor: pointer; }
+  #wrecking-workshop button:enabled:hover { border-color: var(--workshop-muted); }
+  #wrecking-workshop button:focus-visible, #wrecking-workshop select:focus-visible {
+    outline: 2px solid var(--workshop-paper);
+    outline-offset: 2px;
+  }
+  #wrecking-workshop button:disabled { color: var(--workshop-muted); }
+  #wrecking-workshop .workshop-top, #wrecking-workshop .workshop-controls {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px 14px;
+    flex-wrap: wrap;
+  }
+  #wrecking-workshop .workshop-brand {
+    color: var(--workshop-amber);
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: .16em;
+  }
+  #wrecking-workshop .workshop-wallet {
+    display: flex;
+    flex-wrap: wrap;
+    column-gap: 14px;
+    color: var(--workshop-muted);
+    font-size: 13px;
+  }
+  #wrecking-workshop .workshop-wallet strong { color: var(--workshop-paper); font-variant-numeric: tabular-nums; }
+  #wrecking-workshop .workshop-wallet span:first-child strong { color: var(--workshop-amber); }
+  #wrecking-workshop .workshop-controls { margin: 12px 0; padding-bottom: 11px; border-bottom: 1px solid var(--workshop-border); }
+  #wrecking-workshop .workshop-views { display: flex; gap: 5px; }
+  #wrecking-workshop .workshop-views button[aria-pressed="true"] { border-color: var(--workshop-amber); color: var(--workshop-amber); }
+  #wrecking-workshop .workshop-controls label { color: var(--workshop-muted); font-size: 12px; }
+  #wrecking-workshop .workshop-layout { display: grid; gap: 12px; align-items: start; }
+  #wrecking-workshop .workshop-map {
+    --leaf-height: 59px;
+    position: relative;
+    isolation: isolate;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: clamp(7px, 1.6vw, 17px);
+    grid-template-areas: "drive impact" "hub hub" "salvage defense";
+  }
+  #wrecking-workshop .workshop-map::before, #wrecking-workshop .workshop-map::after {
+    position: absolute;
+    z-index: -1;
+    inset-inline: 24% 24%;
+    height: 2px;
+    background: var(--workshop-rail);
+    content: "";
+  }
+  #wrecking-workshop .workshop-map::before { top: calc(var(--leaf-height) + 84px); }
+  #wrecking-workshop .workshop-map::after { bottom: calc(var(--leaf-height) + 84px); }
+  #wrecking-workshop .workshop-branch {
+    display: grid;
+    justify-items: center;
+    grid-template-rows: auto 28px auto;
+    position: relative;
+  }
+  #wrecking-workshop .workshop-branch[data-side="top"] { grid-template-areas: "leaves" "stem" "primary"; }
+  #wrecking-workshop .workshop-branch[data-side="bottom"] { grid-template-areas: "primary" "stem" "leaves"; }
+  #wrecking-workshop .workshop-leaves {
+    grid-area: leaves;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: clamp(4px, 1vw, 10px);
+    width: 100%;
+  }
+  #wrecking-workshop .workshop-stem {
+    grid-area: stem;
+    position: relative;
+    width: calc(50% + clamp(2px, .5vw, 5px));
+    color: var(--workshop-rail);
+  }
+  #wrecking-workshop .workshop-stem[data-open="true"] { color: var(--workshop-amber); }
+  #wrecking-workshop .workshop-stem::before, #wrecking-workshop .workshop-stem::after {
+    position: absolute;
+    content: "";
+  }
+  #wrecking-workshop .workshop-stem::before {
+    inset: 0 0 50%;
+    border: 1px solid currentColor;
+    border-top: 0;
+  }
+  #wrecking-workshop .workshop-stem::after { inset: 50% auto 0 50%; border-left: 1px solid currentColor; }
+  #wrecking-workshop .workshop-branch[data-side="bottom"] .workshop-stem { transform: scaleY(-1); }
+  #wrecking-workshop .workshop-hub {
+    grid-area: hub;
+    position: relative;
+    justify-self: center;
+    display: grid;
+    place-content: center;
+    text-align: center;
+    height: 43px;
+    width: 112px;
+    color: var(--workshop-muted);
+    font-size: 11px;
+    letter-spacing: .04em;
+  }
+  #wrecking-workshop .workshop-hub::before {
+    position: absolute;
+    left: 50%;
+    inset-block: -12px;
+    border-left: 2px solid var(--workshop-rail);
+    content: "";
+    z-index: -1;
+  }
+  #wrecking-workshop .workshop-hub span {
+    background: var(--workshop-ground);
+    border: 1px solid var(--workshop-rail);
+    padding: 3px 9px;
+    border-radius: 4px;
+  }
+  #wrecking-workshop .workshop-node {
+    min-width: 0;
+    width: 100%;
+    height: var(--leaf-height, 59px);
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    gap: 2px;
+    font-size: 13px;
+    line-height: 1.24;
+    text-align: center;
+    word-break: keep-all;
+    overflow-wrap: anywhere;
+    padding: 4px 3px;
+  }
+  #wrecking-workshop .workshop-node[data-primary="true"] {
+    grid-area: primary;
+    height: 69px;
+    width: clamp(106px, 72%, 162px);
+    border-color: #78613e;
+  }
+  #wrecking-workshop .workshop-node[aria-pressed="true"] { border-color: var(--workshop-amber); box-shadow: inset 0 0 0 1px var(--workshop-amber); }
+  #wrecking-workshop .workshop-node[data-locked="true"] { background: #1a1f23; color: var(--workshop-muted); }
+  #wrecking-workshop .workshop-node small { font-size: 11px; color: var(--workshop-muted); font-variant-numeric: tabular-nums; }
+  #wrecking-workshop .workshop-node[data-active="true"] small { color: var(--workshop-green); }
+  #wrecking-workshop .workshop-node[data-primary="true"] small:first-child { color: var(--workshop-amber); }
+  #wrecking-workshop .workshop-module-map { margin-top: 17px; }
+  #wrecking-workshop .workshop-module-map p {
+    color: var(--workshop-violet);
+    text-align: center;
+    font-size: 12px;
+  }
+  #wrecking-workshop .workshop-module-branches { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; position: relative; padding-top: 10px; }
+  #wrecking-workshop .workshop-module-branches::before {
+    position: absolute;
+    inset: 4px 16% auto;
+    height: 7px;
+    border: 1px solid var(--workshop-rail);
+    border-bottom: 0;
+    content: "";
+  }
+  #wrecking-workshop .workshop-module-branches::after {
+    position: absolute;
+    inset: 0 auto auto 50%;
+    height: 10px;
+    border-left: 1px solid var(--workshop-rail);
+    content: "";
+    pointer-events: none;
+  }
+  #wrecking-workshop .workshop-module-branches button[aria-pressed="true"] { border-color: var(--workshop-violet); box-shadow: inset 0 0 0 1px var(--workshop-violet); }
+  #wrecking-workshop .workshop-module-branches button { height: 50px; }
+  #wrecking-workshop .workshop-detail {
+    background: var(--workshop-surface);
+    border: 1px solid var(--workshop-border);
+    border-radius: 8px;
+    padding: 12px;
+    display: grid;
+    gap: 12px;
+  }
+  #wrecking-workshop .workshop-readout { display: grid; gap: 5px; }
+  #wrecking-workshop .workshop-readout p { color: var(--workshop-muted); font-size: 13px; word-break: keep-all; overflow-wrap: anywhere; }
+  #wrecking-workshop .workshop-readout .workshop-category { color: var(--workshop-amber); font-size: 12px; }
+  #wrecking-workshop .workshop-readout .workshop-gain { color: var(--workshop-paper); font-size: 16px; font-weight: 700; }
+  #wrecking-workshop .workshop-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 5px; }
+  #wrecking-workshop .workshop-actions button { font-size: 12px; word-break: keep-all; }
+  #wrecking-workshop .workshop-actions button:first-child { grid-column: 1 / -1; }
+  #wrecking-workshop .workshop-actions button:first-child:enabled { color: #1c2119; background: var(--workshop-amber); border-color: var(--workshop-amber); font-weight: 700; }
+  #wrecking-workshop table { width: 100%; border-collapse: collapse; font-size: 12px; }
+  #wrecking-workshop th, #wrecking-workshop td { text-align: left; padding: 5px; border-bottom: 1px solid var(--workshop-border); overflow-wrap: anywhere; }
+  #wrecking-workshop th { color: var(--workshop-muted); font-weight: 500; }
+  #wrecking-workshop td button { background: none; text-align: left; padding: 4px; min-height: 34px; font-size: inherit; border-color: transparent; }
+  #wrecking-workshop td button[aria-pressed="true"] { border-color: var(--workshop-amber); }
+  @container (min-width: 720px) {
+    #wrecking-workshop .workshop-layout { grid-template-columns: minmax(0, 1fr) 254px; }
+  }
+  @container (max-width: 360px) {
+    #wrecking-workshop .workshop-map { --leaf-height: 68px; }
+  }
+  @media (pointer: coarse) {
+    #wrecking-workshop button, #wrecking-workshop td button, #wrecking-workshop select { min-height: 44px; }
+  }
+</style>
+<script>
+(() => {
+  const workshop = document.getElementById("wrecking-workshop");
+  const primaryCosts = [5, 7, 9, 12, 16, 22, 30, 41, 56, 76, 103, 140, 190, 260, 350];
+  const secondaryCosts = [4, 5, 7, 9, 12, 16, 22, 30, 40, 55, 75, 100, 135, 180, 240];
+  const groups = [
+    { id: "drive", name: "구동", side: "top", nodes: [
+      ["accel", "기본 가속력", "일반 주행에서 더 빨리 속도를 올립니다.", 1, 0, "+"],
+      ["steer", "조향 반응", "선회할 때 이동 방향이 더 빨리 따라옵니다.", 1, 0, "+"],
+      ["boost", "부스트 회복", "부스트 게이지 회복이 빨라집니다.", 1, 0, "+"]
+    ] },
+    { id: "impact", name: "철구", side: "top", nodes: [
+      ["damage", "직접 타격 피해", "철구로 적을 직접 쳤을 때 주는 피해가 늘어납니다.", 1, 0, "+"],
+      ["momentum", "충돌 속도 유지", "적을 직접 친 직후 잃는 철구 속도가 줄어듭니다.", 1, 0, "손실 −"],
+      ["knockback", "넉백 강도", "철구로 맞힌 적을 더 강하게 밀어냅니다.", 1, 0, "+"]
+    ] },
+    { id: "salvage", name: "회수", side: "bottom", nodes: [
+      ["radius", "고철 흡입 반경", "더 멀리 있는 고철부터 차량으로 끌려옵니다.", 2, 0, "+"],
+      ["vacuum", "고철 흡입 속도", "흡입을 시작한 고철이 더 빠르게 차량에 닿습니다.", 1, 0, "+"],
+      ["chain", "연쇄 보너스 고철", "5기 이상 처치한 연쇄에서 받는 고철 보너스가 늘어납니다.", 0.5, 0, "+", "%p"]
+    ] },
+    { id: "defense", name: "생존", side: "bottom", nodes: [
+      ["health", "최대 체력", "출격 시작 체력과 회복 상한이 올라갑니다.", 1, 100, "", ""],
+      ["armor", "받는 피해 감소", "적과 접촉하거나 공격에 맞았을 때 체력이 덜 깎입니다.", 0.5, 0, ""],
+      ["repair", "수리 부품 회복량", "수리 부품 하나를 주울 때 체력을 더 많이 회복합니다.", 0.5, 25, "", ""]
+    ] }
+  ];
+  const mods = [
+    { id: "seismic", name: "지진 발생기", description: "철구 속도 11.2m/s 이상, 유효 충돌 속도 7.5m/s 이상인 직접 타격에 반경 2.85m 충격파가 발생합니다." },
+    { id: "reaction", name: "연쇄 반응 코어", description: "적 간 충격 전달을 강화하고, 연쇄 발동 속도 조건을 완화합니다. 최대 연쇄 단계가 7 → 9로 늘어납니다." },
+    { id: "spin", name: "회전 가속 코어", description: "한 방향으로 철구를 회전시키면 충전됩니다. 최대 충전 시 직접 피해 +50%, 넉백 +30%, 충돌 속도 손실 35% 감소가 적용됩니다." }
+  ];
+  const stats = groups.flatMap(group => group.nodes.map(([id, name, description, unit, base, prefix, suffix = "%"], index) => ({
+    id, name, description, unit, base, prefix, suffix, group, primary: index === 0, parent: group.nodes[0][0]
+  })));
+  const nodes = Object.fromEntries([...stats, ...mods.map(mod => ({ ...mod, module: true }))].map(node => [node.id, node]));
+  const wallet = workshop.querySelector(".workshop-wallet");
+  const tree = workshop.querySelector(".workshop-tree");
+  const table = workshop.querySelector(".workshop-table");
+  const map = workshop.querySelector(".workshop-map");
+  const moduleMap = workshop.querySelector(".workshop-module-map");
+  const detail = workshop.querySelector(".workshop-detail");
+  const readout = workshop.querySelector(".workshop-readout");
+  const scenarioPicker = workshop.querySelector("select");
+  const actions = Array.from(workshop.querySelectorAll("[data-action]"));
+  const scenarioDefaults = {
+    return: { scrap: 40, modules: 0 },
+    boss: { scrap: 210, modules: 1 }
+  };
+  let sessions = Object.fromEntries(Object.entries(scenarioDefaults).map(([key, budget]) => [key, {
+    ...budget, ranks: {}, opened: {}, known: {}, equipped: null
+  }]));
+  let scenario = "return";
+  let selected = "accel";
+  let activeView = "tree";
+
+  function choose(id) {
+    selected = id;
+    render();
+    remember();
+  }
+
+  function remember() {
+    window.openai?.setWidgetState?.({
+      modelContent: { selected, scenario },
+      privateContent: { sessions, activeView }
+    })?.catch(() => {});
+  }
+
+  function restore(widgetState) {
+    const savedScenario = widgetState?.modelContent?.scenario;
+    const savedNode = widgetState?.modelContent?.selected;
+    const saved = widgetState?.privateContent;
+    if (saved?.sessions?.return?.ranks && saved?.sessions?.boss?.ranks) {
+      sessions = saved.sessions;
+    }
+    if (Object.hasOwn(scenarioDefaults, savedScenario)) {
+      scenario = savedScenario;
+      scenarioPicker.value = scenario;
+    }
+    if (Object.hasOwn(nodes, savedNode)) {
+      selected = savedNode;
+    }
+    if (saved?.activeView === "table" || saved?.activeView === "tree") {
+      activeView = saved.activeView;
+    }
+    render();
+  }
+
+  function effect(node, rank) {
+    const units = rank + 4 * Math.floor(rank / 5);
+    const value = node.base + units * node.unit;
+    return (units === 0 && value === 0 ? "" : node.prefix) + value + node.suffix;
+  }
+
+  function isLocked(node, session) {
+    return node.module ? !session.known[node.id] && session.modules < 1 : !node.primary && !session.opened[node.parent];
+  }
+
+  function priceQuote(node, mode, session) {
+    const costs = node.primary ? primaryCosts : secondaryCosts;
+    const rank = session.ranks[node.id] || 0;
+    const target = mode === "one" ? rank + 1 : mode === "milestone" ? (Math.floor(rank / 5) + 1) * 5 : costs.length;
+    let sum = 0;
+    let end = rank;
+    for (let index = rank; index < Math.min(target, costs.length); index++) {
+      if (mode === "max" && sum + costs[index] > session.scrap) {
+        break;
+      }
+      sum += costs[index];
+      end++;
+    }
+    return { end, sum, available: end > rank && sum <= session.scrap && !isLocked(node, session) };
+  }
+
+  function refundValue(node, rank) {
+    return (node.primary ? primaryCosts : secondaryCosts).slice(0, rank).reduce((total, cost) => total + cost, 0);
+  }
+
+  function nodeButton(node) {
+    const category = node.primary ? "<small>" + node.group.name + "</small>" : "";
+    return '<button type="button" class="workshop-node" data-node="' + node.id + '" data-primary="' + Boolean(node.primary) + '" aria-pressed="false">' +
+      category + '<span>' + node.name + '</span><small data-node-status></small></button>';
+  }
+
+  map.innerHTML = groups.map(group => {
+    const [main, ...leaves] = group.nodes.map(([id]) => nodes[id]);
+    const mainMarkup = nodeButton(main);
+    const stem = '<span class="workshop-stem" data-stem="' + main.id + '" aria-hidden="true"></span>';
+    const leafMarkup = '<div class="workshop-leaves">' + leaves.map(nodeButton).join("") + '</div>';
+    return '<div class="workshop-branch" data-side="' + group.side + '" style="grid-area:' + group.id + '">' +
+      (group.side === "top" ? leafMarkup + stem + mainMarkup : mainMarkup + stem + leafMarkup) + '</div>';
+  }).join("") + '<div class="workshop-hub"><span>고철 개조</span></div>';
+
+  moduleMap.innerHTML = '<p>보스 보상 · 특수 모듈</p><div class="workshop-module-branches">' +
+    mods.map(({ id }) => nodeButton(nodes[id])).join("") + '</div>';
+
+  table.innerHTML = '<table aria-label="개조와 모듈 비교"><thead><tr><th scope="col">노드</th><th scope="col">해금 조건</th><th scope="col">첫 가격</th><th scope="col">최대 효과</th></tr></thead><tbody>' +
+    [...stats, ...mods.map(({ id }) => nodes[id])].map((node, index) => {
+      const condition = node.module ? "특수 모듈 보유" : node.primary ? "처음부터 열림" : nodes[node.parent].name + " 첫 구매";
+      const firstPrice = node.module ? "모듈 1" : "고철 " + (node.primary ? 5 : 4);
+      const maximum = node.module ? ["광역 충격파", "연쇄 최대 9단계", "직접 피해 +50%"][index - stats.length] : effect(node, 15);
+      return '<tr><th scope="row"><button type="button" data-node="' + node.id + '" aria-pressed="false">' + node.name +
+        '</button></th><td>' + condition + '</td><td>' + firstPrice + '</td><td>' + maximum + '</td></tr>';
+    }).join("") + '</tbody></table>';
+
+  function render() {
+    const session = sessions[scenario];
+    const node = nodes[selected];
+    const rank = session.ranks[selected] || 0;
+    wallet.innerHTML = '<span>고철 <strong>' + session.scrap + '</strong></span><span>특수 모듈 <strong>' + session.modules + '</strong></span>';
+    tree.hidden = activeView !== "tree";
+    table.hidden = activeView !== "table";
+    for (const button of workshop.querySelectorAll("[data-view]")) {
+      button.setAttribute("aria-pressed", button.dataset.view === activeView);
+    }
+    for (const button of workshop.querySelectorAll("[data-node]")) {
+      const entry = nodes[button.dataset.node];
+      const entryRank = session.ranks[entry.id] || 0;
+      const locked = isLocked(entry, session);
+      button.setAttribute("aria-pressed", entry.id === selected);
+      const status = button.querySelector("[data-node-status]");
+      if (status) {
+        button.dataset.locked = locked;
+        button.dataset.active = entry.module ? Boolean(session.known[entry.id]) : entryRank > 0;
+        status.textContent = entry.module
+          ? session.equipped === entry.id ? "장착 중" : session.known[entry.id] ? "해금 완료" : locked ? "모듈 필요" : "해금 가능"
+          : locked ? "잠김" : "Lv. " + entryRank + " / 15";
+      }
+    }
+    for (const stem of map.querySelectorAll("[data-stem]")) {
+      stem.dataset.open = Boolean(session.opened[stem.dataset.stem]);
+    }
+
+    const locked = isLocked(node, session);
+    const current = node.module ? "" : effect(node, rank);
+    const nextEffect = node.module || rank === 15 ? "" : effect(node, rank + 1);
+    const gate = node.module ? "특수 모듈 1개로 해금 · 한 번에 하나 장착"
+      : locked ? "해금 조건 · " + nodes[node.parent].name + " 첫 구매"
+      : node.primary && !session.opened[node.id] ? "첫 구매로 해금 · " + node.group.nodes.slice(1).map(leaf => leaf[1]).join(" · ")
+      : rank === 15 ? "최대 단계" : "Lv. " + rank + " / 15 · Lv. 5·10·15에서 효과 5단위 증가";
+    readout.innerHTML = '<p class="workshop-category">' + (node.module ? "특수 모듈" : node.group.name + " 개조") +
+      '</p><h3>' + node.name + '</h3><p>' + node.description + '</p>' +
+      (current ? '<p class="workshop-gain">' + current + (nextEffect ? " → " + nextEffect : "") + '</p>' : "") +
+      '<p>' + gate + '</p>';
+
+    for (const button of actions) {
+      const action = button.dataset.action;
+      button.hidden = node.module && action !== "one";
+      if (node.module) {
+        button.disabled = locked;
+        button.textContent = session.equipped === node.id ? "장착 해제" : session.known[node.id] ? "장착" : "해금 · 모듈 1";
+      } else if (action === "refund") {
+        button.disabled = rank === 0;
+        button.textContent = "환불 · 고철 " + refundValue(node, rank);
+      } else {
+        const offer = priceQuote(node, action, session);
+        const label = action === "one" ? "다음 1단계" : action === "milestone" ? "다음 큰 강화" : "최대 구매";
+        button.disabled = !offer.available;
+        button.textContent = offer.end > rank ? label + " · Lv. " + offer.end + " / 고철 " + offer.sum : label;
+      }
+    }
+  }
+
+  function applyAction(action) {
+    const session = sessions[scenario];
+    const node = nodes[selected];
+    if (isLocked(node, session)) {
+      return;
+    }
+    if (node.module) {
+      if (!session.known[node.id]) {
+        session.modules--;
+        session.known[node.id] = true;
+      } else {
+        session.equipped = session.equipped === node.id ? null : node.id;
+      }
+    } else if (action === "refund") {
+      session.scrap += refundValue(node, session.ranks[node.id] || 0);
+      session.ranks[node.id] = 0;
+    } else {
+      const offer = priceQuote(node, action, session);
+      if (!offer.available) {
+        return;
+      }
+      session.scrap -= offer.sum;
+      session.ranks[node.id] = offer.end;
+      if (node.primary) {
+        session.opened[node.id] = true;
+      }
+    }
+    render();
+    remember();
+  }
+
+  workshop.addEventListener("click", event => {
+    const button = event.target.closest("button");
+    if (!button) {
+      return;
+    }
+    if (button.dataset.node) {
+      choose(button.dataset.node);
+    } else if (button.dataset.view) {
+      activeView = button.dataset.view;
+      render();
+      remember();
+    } else if (button.dataset.action) {
+      applyAction(button.dataset.action);
+    }
+  });
+  scenarioPicker.addEventListener("change", () => {
+    scenario = scenarioPicker.value;
+    render();
+    remember();
+  });
+  window.addEventListener("openai:set_globals", event => restore(event.detail?.globals?.widgetState));
+  restore(window.openai?.widgetState);
+})();
+</script>
